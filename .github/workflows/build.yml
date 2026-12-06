@@ -12,7 +12,7 @@ jobs:
   build:
     runs-on: macos-15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Tests
         run: scripts/ci-run.sh swift test
@@ -22,7 +22,7 @@ jobs:
           REPOSITORY: ${{ github.repository }}
         run: scripts/ci-run.sh scripts/build-app.sh
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: BatteryTime-dev
           path: dist/BatteryTime.zip
