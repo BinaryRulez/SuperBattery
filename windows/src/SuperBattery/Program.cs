@@ -150,6 +150,21 @@ namespace SuperBattery
                                 g.DrawImage(bmp, 0, 0, px * 8, px * 8);
                             }
                             big.Save(System.IO.Path.Combine(preview, px + "-" + (text == "…" ? "dots" : text) + ".png"));
+                            if (px == 16 || px == 24)
+                            {
+                                Console.WriteLine("      icon \"" + text + "\" at " + px + " px:");
+                                for (var yy = 0; yy < px; yy++)
+                                {
+                                    var line = new System.Text.StringBuilder("      |");
+                                    for (var xx = 0; xx < px; xx++)
+                                    {
+                                        var c = bmp.GetPixel(xx, yy);
+                                        var lum = c.A * (c.R + c.G + c.B) / 3 / 255;
+                                        line.Append(c.A < 40 ? ' ' : lum > 170 ? '#' : lum > 90 ? '+' : c.A > 128 ? 'o' : '.');
+                                    }
+                                    Console.WriteLine(line.Append('|'));
+                                }
+                            }
                         }
             }
             Check(TrayIcon.ShortTime(185) == "3h" && TrayIcon.ShortTime(45) == "45m" && TrayIcon.ShortTime(null) == "…", "short time texts");
