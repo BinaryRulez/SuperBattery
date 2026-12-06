@@ -22,6 +22,18 @@ jobs:
           REPOSITORY: ${{ github.repository }}
         run: scripts/ci-run.sh scripts/build-app.sh
 
+      # Exécuté avec /bin/bash de macOS (bash 3.2), comme chez l'utilisateur :
+      # installe l'app compilée, vérifie qu'elle tourne, puis la désinstalle.
+      - name: Tester install.sh (installation, lancement, désinstallation)
+        run: |
+          BATTERYTIME_ZIP="$PWD/dist/BatteryTime.zip" /bin/bash install.sh
+          test -x "$HOME/Applications/BatteryTime.app/Contents/MacOS/BatteryTime"
+          sleep 5
+          pgrep -x BatteryTime || { echo "::error::BatteryTime is not running after install"; exit 1; }
+          /bin/bash install.sh --uninstall
+          test ! -e "$HOME/Applications/BatteryTime.app"
+          ! pgrep -x BatteryTime
+
       - uses: actions/upload-artifact@v6
         with:
           name: BatteryTime-dev
