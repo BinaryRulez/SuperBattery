@@ -1,0 +1,28 @@
+# Vérifie que le projet compile et que les tests passent à chaque push / pull request.
+# L'app obtenue est téléchargeable dans l'onglet Actions (artefact « BatteryTime-dev »).
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Tests
+        run: scripts/ci-run.sh swift test
+
+      - name: Compiler l'app (Apple Silicon + Intel)
+        env:
+          REPOSITORY: ${{ github.repository }}
+        run: scripts/ci-run.sh scripts/build-app.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BatteryTime-dev
+          path: dist/BatteryTime.zip
