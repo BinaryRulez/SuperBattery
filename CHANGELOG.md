@@ -3,6 +3,7 @@
 ## [2.0.1] - 2026-12-07
 
 - Windows: larger, more legible numbers in the notification-area icon. The digits now fill the whole height of the icon (they were drawn with the font's line spacing, which left them small), with the narrow Bahnschrift font when available.
+- Windows: below one hour the icon shows the minutes as plain digits (`45` instead of `45m`, which was hard to read at that size).
 
 ## [2.0.0] - 2026-12-06
 

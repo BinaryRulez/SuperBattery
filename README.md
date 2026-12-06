@@ -61,7 +61,7 @@ Click the battery time (on Windows, left or right click):
 | Uninstall… | Removes SuperBattery completely. |
 | Quit | Exits **and** removes SuperBattery from startup. To start it again, open it from the Start menu, Launchpad or `~/Applications`: it will start with your session again. |
 
-On Windows the notification-area icon is small, so it shows the hours (`3h`) or, below one hour, the minutes (`45m`); hover over it or click it for the exact time. A thin bar at the bottom shows the battery level (blue when plugged in), and an orange dot means an app is draining the battery.
+On Windows the notification-area icon is small, so it shows the hours (`3h`) or, below one hour, the minutes (`45`); hover over it or click it for the exact time. A thin bar at the bottom shows the battery level (blue when plugged in), and an orange dot means an app is draining the battery.
 
 ## Uninstall
 

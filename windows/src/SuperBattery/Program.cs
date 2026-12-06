@@ -126,7 +126,7 @@ namespace SuperBattery
             Check(Updater.ExpectedHash(sums, "Other.exe") == null, "unknown file has no checksum");
 
             // Icons
-            foreach (var text in new[] { "3h", "45m", "100", "…", "–" })
+            foreach (var text in new[] { "3h", "45", "100", "…", "–" })
                 using (var icon = TrayIcon.Render(text, 42, false, true, new Size(16, 16)))
                     Check(icon.Width == 16, "tray icon \"" + text + "\" renders at 16 px");
             using (var icon = TrayIcon.Render("10h", 5, true, false, new Size(32, 32))) Check(icon.Width == 32, "tray icon renders at 32 px");
@@ -137,8 +137,8 @@ namespace SuperBattery
                 // Enlarged pictures of the tray icon, uploaded by CI to check how it looks.
                 System.IO.Directory.CreateDirectory(preview);
                 foreach (var px in new[] { 16, 20, 24, 32 })
-                    foreach (var text in new[] { "79", "100", "3h", "45m", "…" })
-                        using (var icon = TrayIcon.Render(text, 79, text == "100", text == "45m", new Size(px, px)))
+                    foreach (var text in new[] { "79", "100", "3h", "45", "…" })
+                        using (var icon = TrayIcon.Render(text, 79, text == "100", text == "45", new Size(px, px)))
                         using (var bmp = icon.ToBitmap())
                         using (var big = new Bitmap(px * 8, px * 8))
                         {
@@ -167,7 +167,7 @@ namespace SuperBattery
                             }
                         }
             }
-            Check(TrayIcon.ShortTime(185) == "3h" && TrayIcon.ShortTime(45) == "45m" && TrayIcon.ShortTime(null) == "…", "short time texts");
+            Check(TrayIcon.ShortTime(185) == "3h" && TrayIcon.ShortTime(45) == "45" && TrayIcon.ShortTime(null) == "…", "short time texts");
 
             // Hardware access must never throw, battery or not.
             try

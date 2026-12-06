@@ -14,12 +14,12 @@ namespace SuperBattery.Tray
     /// </summary>
     internal static class TrayIcon
     {
-        /// <summary>Text for the icon: "3h", "45m", "82"…; the tooltip and the menu give the exact values.</summary>
+        /// <summary>Text for the icon: "3h", "45" (minutes), "82" (percentage)…; the tooltip and the menu give the exact values.</summary>
         public static string ShortTime(int? minutes)
         {
             if (minutes == null) return "…";
             var m = minutes.Value;
-            if (m < 60) return m + "m";
+            if (m < 60) return m.ToString();   // minutes: plain digits, legible at 16 px
             return (m / 60) + "h";
         }
 
