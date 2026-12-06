@@ -85,6 +85,18 @@ jobs:
           [System.Management.Automation.Language.Parser]::ParseFile("$PWD/install.ps1", [ref]$null, [ref]$errors) | Out-Null
           if ($errors) { $errors | Out-String | Write-Host; throw 'install.ps1 has syntax errors' }
 
+      - name: Tray icon previews
+        shell: pwsh
+        run: |
+          $env:SUPERBATTERY_ICON_PREVIEW = "$PWD/icon-preview"
+          ./out/SuperBattery.exe --selftest | Out-Host
+          if ($LASTEXITCODE -ne 0) { throw "--selftest failed" }
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: icon-preview
+          path: icon-preview/
+
       - name: Smoke tests (self-test, install, update, uninstall)
         shell: pwsh
         run: ./windows/tests/smoke.ps1 -Exe out/SuperBattery.exe -ExpectedVersion ${{ needs.version.outputs.version }}
@@ -107,6 +119,7 @@ jobs:
 
       - uses: actions/download-artifact@v8
         with:
+          pattern: SuperBattery-*
           path: dist
           merge-multiple: true
 

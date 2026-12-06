@@ -131,6 +131,27 @@ namespace SuperBattery
                     Check(icon.Width == 16, "tray icon \"" + text + "\" renders at 16 px");
             using (var icon = TrayIcon.Render("10h", 5, true, false, new Size(32, 32))) Check(icon.Width == 32, "tray icon renders at 32 px");
             using (var icon = TrayIcon.AppIcon(new Size(32, 32))) Check(icon.Width == 32, "application icon is embedded");
+            var preview = Environment.GetEnvironmentVariable("SUPERBATTERY_ICON_PREVIEW");
+            if (!string.IsNullOrEmpty(preview))
+            {
+                // Enlarged pictures of the tray icon, uploaded by CI to check how it looks.
+                System.IO.Directory.CreateDirectory(preview);
+                foreach (var px in new[] { 16, 20, 24, 32 })
+                    foreach (var text in new[] { "79", "100", "3h", "45m", "…" })
+                        using (var icon = TrayIcon.Render(text, 79, text == "100", text == "45m", new Size(px, px)))
+                        using (var bmp = icon.ToBitmap())
+                        using (var big = new Bitmap(px * 8, px * 8))
+                        {
+                            using (var g = Graphics.FromImage(big))
+                            {
+                                g.Clear(Color.FromArgb(32, 32, 32));
+                                g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.NearestNeighbor;
+                                g.PixelOffsetMode = System.Drawing.Drawing2D.PixelOffsetMode.Half;
+                                g.DrawImage(bmp, 0, 0, px * 8, px * 8);
+                            }
+                            big.Save(System.IO.Path.Combine(preview, px + "-" + (text == "…" ? "dots" : text) + ".png"));
+                        }
+            }
             Check(TrayIcon.ShortTime(185) == "3h" && TrayIcon.ShortTime(45) == "45m" && TrayIcon.ShortTime(null) == "…", "short time texts");
 
             // Hardware access must never throw, battery or not.

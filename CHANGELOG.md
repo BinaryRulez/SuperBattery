@@ -1,5 +1,9 @@
 # Changelog
 
+## [2.0.1] - 2026-12-07
+
+- Windows: larger, more legible numbers in the notification-area icon. The digits now fill the whole height of the icon (they were drawn with the font's line spacing, which left them small), with the narrow Bahnschrift font when available.
+
 ## [2.0.0] - 2026-12-06
 
 BatteryTime is now **SuperBattery**, and it runs on **Windows** as well as on the Mac.

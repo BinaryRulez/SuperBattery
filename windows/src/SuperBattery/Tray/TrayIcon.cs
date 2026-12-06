@@ -43,25 +43,10 @@ namespace SuperBattery.Tray
                     var barH = Math.Max(2, h / 8);
                     var textArea = new RectangleF(0, 0, w, h - barH - 1);
 
-                    // Text, as large as fits.
+                    // Text drawn as a shape, scaled so the digits fill the whole height above the bar (a font size
+                    // alone leaves its line spacing empty, which made the digits small). Wide texts are slightly condensed.
                     using (var brush = new SolidBrush(fg))
-                    using (var fmt = new StringFormat(StringFormat.GenericTypographic) { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center, FormatFlags = StringFormatFlags.NoWrap })
-                    {
-                        var px = textArea.Height * 1.05f;
-                        Font font = null;
-                        try
-                        {
-                            for (; px > 5; px -= 0.5f)
-                            {
-                                font?.Dispose();
-                                font = new Font("Segoe UI", px, FontStyle.Bold, GraphicsUnit.Pixel);
-                                var measured = g.MeasureString(text, font, 1000, fmt);
-                                if (measured.Width <= w + 0.5f && measured.Height <= textArea.Height + 2) break;
-                            }
-                            g.DrawString(text, font, brush, new RectangleF(-1, 0, w + 2, textArea.Height + 1), fmt);
-                        }
-                        finally { font?.Dispose(); }
-                    }
+                        FillText(g, text, brush, w, h - barH - 1);
 
                     // Battery-level bar along the bottom.
                     if (level.HasValue)
@@ -80,7 +65,7 @@ namespace SuperBattery.Tray
 
                     if (alert)
                     {
-                        var d = Math.Max(4, w / 4);
+                        var d = Math.Max(3, w / 5);
                         using (var orange = new SolidBrush(Color.FromArgb(255, 140, 0)))
                             g.FillEllipse(orange, w - d, 0, d, d);
                     }
@@ -94,6 +79,50 @@ namespace SuperBattery.Tray
                 }
                 finally { DestroyIcon(hIcon); }
             }
+        }
+
+        private static void FillText(Graphics g, string text, Brush brush, float width, float height)
+        {
+            using (var family = PickFamily())
+            using (var digit = new GraphicsPath())
+            using (var path = new GraphicsPath())
+            {
+                const float em = 100;
+                // The height of a digit sets the vertical scale, so "…", "m" and "h" sit on the same baseline.
+                digit.AddString("0", family, (int)FontStyle.Bold, em, PointF.Empty, StringFormat.GenericTypographic);
+                path.AddString(text, family, (int)FontStyle.Bold, em, PointF.Empty, StringFormat.GenericTypographic);
+                var reference = digit.GetBounds();
+                var bounds = path.GetBounds();
+                if (reference.Height <= 0 || bounds.Width <= 0) return;
+
+                var sy = height / reference.Height;
+                var sx = width / bounds.Width;
+                var s = Math.Min(sx, sy);
+                sx = Math.Min(sx, s * 1.15f);          // never wider than 15 % beyond the natural shape
+                sy = Math.Min(sy, s * 1.35f);          // condense wide texts rather than shrink them
+                var inkWidth = bounds.Width * sx;
+                using (var m = new Matrix())
+                {
+                    m.Translate((width - inkWidth) / 2, 0);
+                    m.Scale(sx, sy);
+                    m.Translate(-bounds.Left, -reference.Top);
+                    path.Transform(m);
+                }
+                g.FillPath(brush, path);
+            }
+        }
+
+        /// <summary>Bahnschrift (Windows 10 1709 and later) is narrow and very legible at small sizes; Segoe UI otherwise.</summary>
+        private static FontFamily PickFamily()
+        {
+            try
+            {
+                var f = new FontFamily("Bahnschrift");
+                if (f.IsStyleAvailable(FontStyle.Bold)) return f;
+                f.Dispose();
+            }
+            catch (ArgumentException) { }
+            return new FontFamily("Segoe UI");
         }
 
         /// <summary>Windows 10/11 light taskbar ("SystemUsesLightTheme" = 1).</summary>
