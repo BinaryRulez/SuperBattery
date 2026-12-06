@@ -1,5 +1,14 @@
 # Changelog
 
+## [2.0.0] - 2026-12-06
+
+BatteryTime is now **SuperBattery**, and it runs on **Windows** as well as on the Mac.
+
+- New Windows version (Windows 10 and 11): battery time left in the notification area, with a live estimate or the Windows estimate; details menu refreshed live while open (battery level, draw or charging power, time to full, capacity compared with the original capacity, charge cycles, battery age when the battery reports it); power-hungry apps with the time gained by closing them (click to close), optional alerts; English and French.
+- Windows install: a single `SuperBattery.exe` that installs itself per user when double-clicked (no admin rights), starts with Windows, appears in Installed apps and uninstalls cleanly. "Quit" removes the startup entry. One-command install and update with `irm … | iex`, updates from the menu with a daily automatic check.
+- Mac: the app is renamed SuperBattery (`~/Applications/SuperBattery.app`). It replaces BatteryTime and TempsBatterie and keeps their settings.
+- One repository, one version number and one release for both systems: `SuperBattery.zip` (Mac), `SuperBattery.exe` (Windows), `SHA256SUMS.txt`, `install.sh` and `install.ps1`.
+
 ## [1.0.0] - 2026-12-06
 
 First release as a GitHub project (formerly the single-file script *TempsBatterie* 1.5).

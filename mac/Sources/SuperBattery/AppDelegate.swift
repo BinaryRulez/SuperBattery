@@ -6,7 +6,7 @@ import BatteryCore
 /// Sustained CPU (% of one core) above which an app is considered power-hungry.
 let hogThreshold = 60.0
 
-private let batteryChanged = Notification.Name("BatteryTimeBatteryChanged")
+private let batteryChanged = Notification.Name("SuperBatteryBatteryChanged")
 
 /// Menu bar item, timers and battery-life computation. The menu itself is in Menu.swift.
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
@@ -52,7 +52,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         // React immediately when the charger is plugged in or out, menu open or not
         NotificationCenter.default.addObserver(self, selector: #selector(refresh), name: batteryChanged, object: nil)
         if let src = IOPSNotificationCreateRunLoopSource({ _ in
-            NotificationCenter.default.post(name: Notification.Name("BatteryTimeBatteryChanged"), object: nil)
+            NotificationCenter.default.post(name: Notification.Name("SuperBatteryBatteryChanged"), object: nil)
         }, nil)?.takeRetainedValue() {
             CFRunLoopAddSource(CFRunLoopGetMain(), src, .commonModes)
         }
@@ -63,8 +63,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         startRefreshTimer()
         refresh()
 
-        if AppInfo.isBundled && Installer.isInstalledCopy && settings.startAtLogin {
-            Installer.setStartsAtLogin(true)
+        if AppInfo.isBundled && Installer.isInstalledCopy {
+            // Installed by install.sh rather than by a double-click: replace the former versions here.
+            Installer.removeLegacyApps()
+            if settings.startAtLogin { Installer.setStartsAtLogin(true) }
         }
         if justInstalled {
             notify(title: s.installedTitle, body: s.installedBody)

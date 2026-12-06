@@ -1,22 +1,24 @@
 #!/bin/bash
-# Installs or updates BatteryTime (no administrator rights needed):
-#   curl -fsSL https://raw.githubusercontent.com/BinaryRulez/BatteryTime/main/install.sh | bash
+# Installs or updates SuperBattery (no administrator rights needed):
+#   curl -fsSL https://raw.githubusercontent.com/BinaryRulez/SuperBattery/main/install.sh | bash
 # Uninstalls:
-#   curl -fsSL https://raw.githubusercontent.com/BinaryRulez/BatteryTime/main/install.sh | bash -s -- --uninstall
+#   curl -fsSL https://raw.githubusercontent.com/BinaryRulez/SuperBattery/main/install.sh | bash -s -- --uninstall
 set -euo pipefail
 
-REPO="BinaryRulez/BatteryTime"
-APP_NAME="BatteryTime"
+REPO="BinaryRulez/SuperBattery"
+APP_NAME="SuperBattery"
 APP_DIR="${HOME}/Applications/${APP_NAME}.app"
-LEGACY_APP="${HOME}/Applications/TempsBatterie.app"
+# Former versions: "BatteryTime" 1.0 and the "TempsBatterie" script. SuperBattery imports their
+# settings and removes them when it starts.
+LEGACY_APPS="BatteryTime TempsBatterie"
 
 say() { printf '▶︎ %s\n' "$*"; }
 fail() { printf '❌ %s\n' "$*" >&2; exit 1; }
 
-[ "$(uname -s)" = "Darwin" ] || fail "BatteryTime runs on macOS only."
+[ "$(uname -s)" = "Darwin" ] || fail "This script installs the Mac version. On Windows, run in PowerShell: irm https://raw.githubusercontent.com/${REPO}/main/install.ps1 | iex"
 
 stop_running() {
-  for name in "${APP_NAME}" TempsBatterie; do
+  for name in "${APP_NAME}"; do
     if pgrep -x "${name}" >/dev/null 2>&1; then
       pkill -x "${name}" 2>/dev/null || true
       for _ in $(seq 1 20); do pgrep -x "${name}" >/dev/null 2>&1 || break; sleep 0.25; done
@@ -32,7 +34,13 @@ if [ "${1:-}" = "--uninstall" ]; then
     "${APP_DIR}/Contents/MacOS/${APP_NAME}" --uninstall || true
   fi
   stop_running
-  rm -rf "${APP_DIR}" "${LEGACY_APP}"
+  rm -rf "${APP_DIR}"
+  rm -f "${HOME}/Library/LaunchAgents/com.binaryrulez.superbattery.plist"
+  defaults delete com.binaryrulez.superbattery >/dev/null 2>&1 || true
+  for name in ${LEGACY_APPS}; do
+    pkill -x "${name}" 2>/dev/null || true
+    rm -rf "${HOME}/Applications/${name}.app"
+  done
   rm -f "${HOME}/Library/LaunchAgents/com.binaryrulez.batterytime.plist"
   defaults delete com.binaryrulez.batterytime >/dev/null 2>&1 || true
   echo "✅ ${APP_NAME} has been uninstalled."
@@ -42,15 +50,17 @@ fi
 TMP="$(mktemp -d)"
 trap 'rm -rf "${TMP}"' EXIT
 
-if [ -n "${BATTERYTIME_ZIP:-}" ]; then
+if [ -n "${SUPERBATTERY_ZIP:-}" ]; then
   # Local archive instead of the latest release (used by the CI to test this script)
-  cp "${BATTERYTIME_ZIP}" "${TMP}/${APP_NAME}.zip"
+  cp "${SUPERBATTERY_ZIP}" "${TMP}/${APP_NAME}.zip"
 else
   say "Looking for the latest version…"
   BASE="https://github.com/${REPO}/releases/latest/download"
   curl -fsSL "${BASE}/${APP_NAME}.zip" -o "${TMP}/${APP_NAME}.zip" || fail "Download failed (${BASE}/${APP_NAME}.zip)."
   if curl -fsSL "${BASE}/SHA256SUMS.txt" -o "${TMP}/SHA256SUMS.txt" 2>/dev/null; then
-    (cd "${TMP}" && shasum -a 256 -c SHA256SUMS.txt >/dev/null) || fail "Checksum mismatch: the download is damaged."
+    # The file also lists the Windows exe: check the Mac archive's line only.
+    (cd "${TMP}" && grep " \*\{0,1\}${APP_NAME}.zip\$" SHA256SUMS.txt > zip.sha256 && shasum -a 256 -c zip.sha256 >/dev/null) \
+      || fail "Checksum mismatch: the download is damaged."
   fi
 fi
 
@@ -65,7 +75,7 @@ fi
 
 stop_running
 mkdir -p "${HOME}/Applications"
-rm -rf "${APP_DIR}" "${LEGACY_APP}"
+rm -rf "${APP_DIR}"
 mv "${TMP}/unpacked/${APP_NAME}.app" "${APP_DIR}"
 xattr -dr com.apple.quarantine "${APP_DIR}" 2>/dev/null || true
 

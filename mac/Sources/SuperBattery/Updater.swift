@@ -3,7 +3,7 @@ import Foundation
 import BatteryCore
 
 /// Updates from the GitHub releases of `AppInfo.repository`.
-/// A release must contain `BatteryTime.zip` (the .app) and may contain `SHA256SUMS.txt`.
+/// A release must contain `SuperBattery.zip` (the .app) and may contain `SHA256SUMS.txt`.
 final class Updater {
     struct Release {
         let version: SemanticVersion
@@ -20,12 +20,12 @@ final class Updater {
             switch self {
             case .badResponse(let s): return s
             case .checksumMismatch: return "The downloaded file is damaged (SHA-256 mismatch)."
-            case .badArchive: return "The downloaded archive does not contain BatteryTime.app."
+            case .badArchive: return "The downloaded archive does not contain SuperBattery.app."
             }
         }
     }
 
-    static let assetName = "BatteryTime.zip"
+    static let assetName = "SuperBattery.zip"
     static let checksumsName = "SHA256SUMS.txt"
 
     /// Newer release found by the last check, if any.
@@ -106,7 +106,7 @@ final class Updater {
 
     private func prepareAndHandOver(_ release: Release) throws {
         let fm = FileManager.default
-        let work = fm.temporaryDirectory.appendingPathComponent("BatteryTime-update-\(UUID().uuidString)", isDirectory: true)
+        let work = fm.temporaryDirectory.appendingPathComponent("SuperBattery-update-\(UUID().uuidString)", isDirectory: true)
         try fm.createDirectory(at: work, withIntermediateDirectories: true)
 
         let zipData = try download(release.zipURL)
@@ -114,7 +114,7 @@ final class Updater {
             let sumsData = try download(sumsURL)
             let actual = SHA256.hash(data: zipData).map { byte in String(format: "%02x", byte) }.joined()
             var expected: String?
-            // Lines look like "<sha256>  BatteryTime.zip"
+            // Lines look like "<sha256>  SuperBattery.zip"
             for line in String(decoding: sumsData, as: UTF8.self).split(whereSeparator: \.isNewline) {
                 let fields = line.split(whereSeparator: \.isWhitespace).map { field in String(field) }
                 if fields.count >= 2, let name = fields.last, name.hasSuffix(Updater.assetName) {

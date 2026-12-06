@@ -1,8 +1,8 @@
-"""Draws the app icon (assets/AppIcon.png, 1024×1024).
+"""Draws the app icon: assets/AppIcon.png (1024×1024, Mac) and the Windows .ico.
 
     python3 assets/make_icon.py      (requires Pillow: pip install pillow)
 
-scripts/build-app.sh turns the PNG into AppIcon.icns on macOS.
+mac/scripts/build-app.sh turns the PNG into AppIcon.icns on macOS; the .ico is embedded in the exe.
 """
 from pathlib import Path
 
@@ -10,6 +10,7 @@ from PIL import Image, ImageDraw
 
 S = 1024
 OUT = Path(__file__).with_name("AppIcon.png")
+ICO = Path(__file__).parent.parent / "windows/src/SuperBattery/Resources/SuperBattery.ico"
 
 
 def lerp(a, b, t):
@@ -43,6 +44,11 @@ def main():
 
     img.save(OUT)
     print(f"wrote {OUT}")
+    # Windows: crop the transparent margin so the icon fills its square like other Windows icons.
+    win = img.crop((88, 88, 936, 936))
+    ICO.parent.mkdir(parents=True, exist_ok=True)
+    win.save(ICO, sizes=[(16, 16), (20, 20), (24, 24), (32, 32), (40, 40), (48, 48), (64, 64), (256, 256)])
+    print(f"wrote {ICO}")
 
 
 if __name__ == "__main__":

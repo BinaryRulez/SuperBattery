@@ -2,7 +2,7 @@
 import PackageDescription
 
 let package = Package(
-    name: "BatteryTime",
+    name: "SuperBattery",
     platforms: [.macOS(.v12)],
     targets: [
         // Pure logic (no UI, no hardware access): formatting, translations, version
@@ -13,9 +13,9 @@ let package = Package(
         ),
         // The menu bar app itself.
         .executableTarget(
-            name: "BatteryTime",
+            name: "SuperBattery",
             dependencies: ["BatteryCore"],
-            path: "Sources/BatteryTime"
+            path: "Sources/SuperBattery"
         ),
         .testTarget(
             name: "BatteryCoreTests",

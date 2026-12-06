@@ -138,7 +138,7 @@ public struct Strings {
     public var checkNow: String { t("Check for updates now", "Rechercher maintenant") }
     public var checkAutomatically: String { t("Check automatically (once a day)", "Rechercher automatiquement (une fois par jour)") }
     public func installUpdate(_ version: String) -> String { t("Install version \(version)…", "Installer la version \(version)…") }
-    public func version(_ v: String) -> String { t("BatteryTime — version \(v)", "BatteryTime — version \(v)") }
+    public func version(_ v: String) -> String { t("SuperBattery — version \(v)", "SuperBattery — version \(v)") }
     public var uninstall: String { t("Uninstall…", "Désinstaller…") }
     public var quit: String { t("Quit", "Quitter") }
 
@@ -151,22 +151,22 @@ public struct Strings {
         return base + t(" Closing it would give you about \(duration(g)) more.", " En la fermant, tu gagnerais environ \(duration(g)).")
     }
 
-    public var installedTitle: String { t("BatteryTime is installed", "BatteryTime est installé") }
+    public var installedTitle: String { t("SuperBattery is installed", "SuperBattery est installé") }
     public var installedBody: String {
         t("Look at the top right of your screen. It will start automatically with your session.",
           "Regarde en haut à droite de ton écran. Il démarrera automatiquement avec ta session.")
     }
-    public var installFailed: String { t("BatteryTime could not be installed", "BatteryTime n'a pas pu être installé") }
+    public var installFailed: String { t("SuperBattery could not be installed", "SuperBattery n'a pas pu être installé") }
 
     public func updateAvailableTitle(_ version: String) -> String {
-        t("BatteryTime \(version) is available", "BatteryTime \(version) est disponible")
+        t("SuperBattery \(version) is available", "SuperBattery \(version) est disponible")
     }
     public func updateAvailableBody(current: String) -> String {
-        t("You have version \(current). Install it now? BatteryTime will restart.",
-          "Tu as la version \(current). L'installer maintenant ? BatteryTime va redémarrer.")
+        t("You have version \(current). Install it now? SuperBattery will restart.",
+          "Tu as la version \(current). L'installer maintenant ? SuperBattery va redémarrer.")
     }
-    public var updateNotificationBody: String { t("Open the BatteryTime menu to install it.", "Ouvre le menu de BatteryTime pour l'installer.") }
-    public func upToDate(_ version: String) -> String { t("BatteryTime is up to date (version \(version)).", "BatteryTime est à jour (version \(version)).") }
+    public var updateNotificationBody: String { t("Open the SuperBattery menu to install it.", "Ouvre le menu de SuperBattery pour l'installer.") }
+    public func upToDate(_ version: String) -> String { t("SuperBattery is up to date (version \(version)).", "SuperBattery est à jour (version \(version)).") }
     public var updateCheckFailed: String { t("Could not check for updates", "Impossible de rechercher les mises à jour") }
     public var updateFailed: String { t("The update failed", "La mise à jour a échoué") }
     public var install: String { t("Install", "Installer") }
@@ -174,7 +174,7 @@ public struct Strings {
     public var ok: String { "OK" }
     public var cancel: String { t("Cancel", "Annuler") }
 
-    public var uninstallTitle: String { t("Uninstall BatteryTime?", "Désinstaller BatteryTime ?") }
+    public var uninstallTitle: String { t("Uninstall SuperBattery?", "Désinstaller SuperBattery ?") }
     public var uninstallBody: String {
         t("The app, its settings and its startup entry will be removed.",
           "L'app, ses réglages et son lancement au démarrage seront supprimés.")

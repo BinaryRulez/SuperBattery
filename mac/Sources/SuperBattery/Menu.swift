@@ -164,7 +164,7 @@ extension AppDelegate {
         let versionItem = NSMenuItem(title: s.version(AppInfo.version), action: nil, keyEquivalent: "")
         versionItem.isEnabled = false
         menu.addItem(versionItem)
-        menu.addItem(actionItem(s.quit, #selector(quitBatteryTime), key: "q"))
+        menu.addItem(actionItem(s.quit, #selector(quitSelf), key: "q"))
     }
 
     // MARK: - Menu helpers
@@ -283,7 +283,7 @@ extension AppDelegate {
     }
 
     /// "Quit" also removes the startup entry; it comes back the next time the app is opened.
-    @objc func quitBatteryTime() {
+    @objc func quitSelf() {
         if AppInfo.isBundled { Installer.setStartsAtLogin(false) }
         NSApp.terminate(nil)
     }

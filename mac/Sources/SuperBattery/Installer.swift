@@ -9,14 +9,14 @@ enum Installer {
 
     // MARK: - Install
 
-    /// True when this process runs from ~/Applications/BatteryTime.app.
+    /// True when this process runs from ~/Applications/SuperBattery.app.
     static var isInstalledCopy: Bool {
         Bundle.main.bundleURL.resolvingSymlinksInPath().standardizedFileURL.path
             == AppInfo.installURL.resolvingSymlinksInPath().standardizedFileURL.path
     }
 
     /// Copies the running app to ~/Applications (replacing any previous version and the former
-    /// "TempsBatterie" app), then makes the copy launchable without a Gatekeeper prompt.
+    /// "BatteryTime" and "TempsBatterie" apps), then makes the copy launchable without a Gatekeeper prompt.
     static func installSelf() throws {
         terminateOtherInstances()
         let dest = AppInfo.installURL
@@ -31,7 +31,22 @@ enum Installer {
         if fm.fileExists(atPath: dest.path) { try fm.removeItem(at: dest) }
         try fm.moveItem(at: staging, to: dest)
 
-        try? fm.removeItem(at: AppInfo.legacyInstallURL)
+        removeLegacyApps()
+    }
+
+    /// Replaces the earlier versions of the app ("BatteryTime", "TempsBatterie"): their settings are
+    /// imported first, then each one uninstalls itself (startup entry, settings) and is deleted.
+    static func removeLegacyApps() {
+        _ = Settings()   // imports the legacy settings (once) before they are deleted
+        for app in AppInfo.legacyApps {
+            let url = AppInfo.legacyInstallURL(app.name)
+            let exe = url.appendingPathComponent("Contents/MacOS/\(app.name)")
+            if app.name == "BatteryTime" && fm.isExecutableFile(atPath: exe.path) {
+                // Only the app itself can remove its own login item (SMAppService.mainApp).
+                run(exe.path, ["--uninstall"], timeout: 15)
+            }
+            try? fm.removeItem(at: url)
+        }
     }
 
     /// Starts the installed copy. `firstRun` makes it show the "installed" notification.
@@ -41,16 +56,16 @@ enum Installer {
         run("/usr/bin/open", args)
     }
 
-    /// Another BatteryTime is already running (a second launch then simply exits).
+    /// Another SuperBattery is already running (a second launch then simply exits).
     static var anotherInstanceIsRunning: Bool {
         NSRunningApplication.runningApplications(withBundleIdentifier: AppInfo.bundleID)
             .contains { $0.processIdentifier != getpid() }
     }
 
-    /// Quits the other running copies of BatteryTime and of the former TempsBatterie app.
+    /// Quits the other running copies of SuperBattery and of its former versions.
     static func terminateOtherInstances() {
         let me = getpid()
-        let others = [AppInfo.bundleID, AppInfo.legacyBundleID]
+        let others = ([AppInfo.bundleID] + AppInfo.legacyBundleIDs)
             .flatMap { NSRunningApplication.runningApplications(withBundleIdentifier: $0) }
             .filter { $0.processIdentifier != me }
         others.forEach { $0.terminate() }
@@ -90,7 +105,7 @@ enum Installer {
                     try service.unregister()
                 }
             } catch {
-                NSLog("BatteryTime: start at login could not be changed: \(error)")
+                NSLog("SuperBattery: start at login could not be changed: \(error)")
             }
             return
         }
@@ -121,19 +136,25 @@ enum Installer {
         try? fm.removeItem(at: launchAgentURL)
         Settings.removeAll()
         try? fm.removeItem(at: AppInfo.installURL)
-        try? fm.removeItem(at: AppInfo.legacyInstallURL)
+        AppInfo.legacyApps.forEach { try? fm.removeItem(at: AppInfo.legacyInstallURL($0.name)) }
     }
 
     // MARK: - Helpers
 
     @discardableResult
-    static func run(_ tool: String, _ args: [String]) -> Int32 {
+    static func run(_ tool: String, _ args: [String], timeout: TimeInterval? = nil) -> Int32 {
         let p = Process()
         p.executableURL = URL(fileURLWithPath: tool)
         p.arguments = args
         do {
             try p.run()
-            p.waitUntilExit()
+            if let timeout = timeout {
+                let deadline = Date().addingTimeInterval(timeout)
+                while p.isRunning && Date() < deadline { Thread.sleep(forTimeInterval: 0.1) }
+                if p.isRunning { p.terminate(); return -1 }
+            } else {
+                p.waitUntilExit()
+            }
             return p.terminationStatus
         } catch {
             return -1

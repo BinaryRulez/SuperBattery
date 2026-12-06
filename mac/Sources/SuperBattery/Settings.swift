@@ -71,19 +71,24 @@ final class Settings {
         set { d.set(newValue, forKey: Key.notifiedVersion) }
     }
 
-    /// Imports, once, the settings of the former "TempsBatterie" app.
+    /// Imports, once, the settings of the former versions of the app ("BatteryTime", then
+    /// "TempsBatterie"). When both exist, the most recent one wins.
     private func importLegacySettings() {
         guard !d.bool(forKey: Key.legacyImported) else { return }
         d.set(true, forKey: Key.legacyImported)
-        guard let old = UserDefaults(suiteName: AppInfo.legacyBundleID) else { return }
-        for key in [Key.useMacEstimate, Key.showPercent, Key.huntAlerts, Key.refreshInterval] {
-            if let value = old.object(forKey: key) { d.set(value, forKey: key) }
+        let keys = [Key.useMacEstimate, Key.showPercent, Key.huntAlerts, Key.refreshInterval,
+                    Key.startAtLogin, Key.autoUpdateCheck, Key.language]
+        for bundleID in AppInfo.legacyBundleIDs.reversed() {   // oldest first, newest overwrites
+            guard let old = UserDefaults(suiteName: bundleID) else { continue }
+            for key in keys {
+                if let value = old.object(forKey: key) { d.set(value, forKey: key) }
+            }
         }
     }
 
     /// Deletes every setting (uninstall).
     static func removeAll() {
         UserDefaults.standard.removePersistentDomain(forName: AppInfo.bundleID)
-        UserDefaults.standard.removePersistentDomain(forName: AppInfo.legacyBundleID)
+        AppInfo.legacyBundleIDs.forEach { UserDefaults.standard.removePersistentDomain(forName: $0) }
     }
 }

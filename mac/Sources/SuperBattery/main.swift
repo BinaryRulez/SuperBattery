@@ -2,7 +2,7 @@ import AppKit
 import BatteryCore
 
 // Command line:
-//   --uninstall   removes BatteryTime (startup entry, settings, app) and exits
+//   --uninstall   removes SuperBattery (startup entry, settings, app) and exits
 //   --portable    runs without installing (development)
 //   --installed   (internal) first launch after installation
 let arguments = CommandLine.arguments
