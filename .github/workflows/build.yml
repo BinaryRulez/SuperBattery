@@ -22,7 +22,7 @@ jobs:
           REPOSITORY: ${{ github.repository }}
         run: scripts/ci-run.sh scripts/build-app.sh
 
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v6
         with:
           name: BatteryTime-dev
           path: dist/BatteryTime.zip
