@@ -46,7 +46,6 @@ namespace SuperBattery
         }
 
         /// <summary>Last version for which an "update available" notification was shown.</summary>
-        public static string NotifiedVersion { get => GetString("NotifiedVersion"); set => SetString("NotifiedVersion", value); }
 
         /// <summary>Removes every setting (uninstall).</summary>
         public static void DeleteAll()

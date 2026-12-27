@@ -57,7 +57,7 @@ Click the battery time (on Windows, left or right click):
 | Refresh | How often the time left **and the open menu** are refreshed (1 s to 1 min). |
 | Start at login / Start with Windows | Starts SuperBattery with your session (on by default). |
 | Language | Follow the system language, or force English or French. |
-| Updates | Check for a new version now, or automatically once a day. When one is available, an **Install version…** entry appears in the menu. |
+| Updates | Check for a new version now, or automatically once a day. When one is available, click the notification, or later **Install update x.y.z** in the menu. |
 | Uninstall… | Removes SuperBattery completely. |
 | Quit | Exits **and** removes SuperBattery from startup. To start it again, open it from the Start menu, Launchpad or `~/Applications`: it will start with your session again. |
 

@@ -134,10 +134,9 @@ public struct Strings {
 
     // MARK: - Menu: updates, uninstall, quit
 
-    public var updates: String { t("Updates", "Mises à jour") }
-    public var checkNow: String { t("Check for updates now", "Rechercher maintenant") }
-    public var checkAutomatically: String { t("Check automatically (once a day)", "Rechercher automatiquement (une fois par jour)") }
-    public func installUpdate(_ version: String) -> String { t("Install version \(version)…", "Installer la version \(version)…") }
+    public var checkNow: String { t("Check for updates", "Rechercher une mise à jour") }
+    public var checkAutomatically: String { t("Check for updates automatically (once a day)", "Rechercher les mises à jour automatiquement (une fois par jour)") }
+    public func installUpdate(_ version: String) -> String { t("Install update \(version)", "Installer la mise à jour \(version)") }
     public func version(_ v: String) -> String { t("SuperBattery — version \(v)", "SuperBattery — version \(v)") }
     public var uninstall: String { t("Uninstall…", "Désinstaller…") }
     public var quit: String { t("Quit", "Quitter") }
@@ -165,9 +164,11 @@ public struct Strings {
         t("You have version \(current). Install it now? SuperBattery will restart.",
           "Tu as la version \(current). L'installer maintenant ? SuperBattery va redémarrer.")
     }
-    public var updateNotificationBody: String { t("Open the SuperBattery menu to install it.", "Ouvre le menu de SuperBattery pour l'installer.") }
+    public var updateNotificationBody: String { t("Click here to install it. For later: open the SuperBattery menu.",
+                                                     "Cliquez ici pour l'installer. Pour plus tard : menu de SuperBattery.") }
     public func upToDate(_ version: String) -> String { t("SuperBattery is up to date (version \(version)).", "SuperBattery est à jour (version \(version)).") }
     public var updateCheckFailed: String { t("Could not check for updates", "Impossible de rechercher les mises à jour") }
+    public func updateWithdrawn(_ version: String) -> String { t("Update \(version) no longer exists.", "La mise à jour \(version) n'existe plus.") }
     public var updateFailed: String { t("The update failed", "La mise à jour a échoué") }
     public var install: String { t("Install", "Installer") }
     public var later: String { t("Later", "Plus tard") }

@@ -8,6 +8,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using Microsoft.Win32;
+using BinaryRulez;
 using SuperBattery.Core;
 using SuperBattery.Power;
 using SuperBattery.Setup;
@@ -47,8 +48,8 @@ namespace SuperBattery.Tray
         private readonly List<ToolStripItem> _liveItems = new List<ToolStripItem>();
         private List<AppUsage> _shownApps = new List<AppUsage>();
 
-        private Updater.ReleaseInfo _available;
-        private bool _checking, _exiting;
+        private readonly UpdateMenu _updates;
+        private bool _exiting;
 
         public TrayApp(bool firstRun, bool updated)
         {
@@ -56,8 +57,8 @@ namespace SuperBattery.Tray
 
             _icon = new NotifyIcon { ContextMenuStrip = _menu, Visible = false };
             _icon.MouseUp += (s, e) => { if (e.Button == MouseButtons.Left) ShowMenu(); };
-            _icon.BalloonTipClicked += (s, e) => { if (_available != null) OfferUpdate(_available); };
-            _menu.Opening += (s, e) => { _menuOpen = false; BuildMenu(); _menuOpen = true; };
+            _updates = new UpdateMenu(_icon, AppInfo.Name, AppInfo.Version, FindUpdate, () => L.Lang == "fr") { LogError = Log.Error };
+            _menu.Opening += (s, e) => { _menuOpen = false; BuildMenu(); _menuOpen = true; e.Cancel = false; }; // WinForms cancels the first opening, because the menu was still empty
             _menu.Closed += (s, e) => _menuOpen = false;
 
             // React immediately when the charger is plugged in or out, menu open or not.
@@ -75,8 +76,8 @@ namespace SuperBattery.Tray
             _exitEvent = new EventWaitHandle(false, EventResetMode.AutoReset, Instance.ExitEventName);
             _exitWait = ThreadPool.RegisterWaitForSingleObject(_exitEvent, (s, t) => _ui.Post(_ => Shutdown(false), null), null, Timeout.Infinite, true);
 
-            if (firstRun) _icon.ShowBalloonTip(8000, L.T("installed_title"), L.T("installed_text"), ToolTipIcon.Info);
-            else if (updated) _icon.ShowBalloonTip(6000, L.T("updated_title"), L.T("updated_text", AppInfo.VersionText), ToolTipIcon.Info);
+            if (firstRun) _updates.Notify(L.T("installed_title"), L.T("installed_text"));
+            else if (updated) _updates.Notify(L.T("updated_title"), L.T("updated_text", AppInfo.VersionText));
 
             // Daily update check: the timer only looks every hour whether a check is due (survives sleep).
             _updateTimer.Tick += (s, e) => AutoUpdateCheck();
@@ -205,7 +206,7 @@ namespace SuperBattery.Tray
                 var body = L.T("hog_body", L.Percent((int)Math.Round(a.Cpu)));
                 var g = GainMinutes(a, b);
                 if (g.HasValue) body += L.T("hog_gain", L.Duration(g.Value));
-                _icon.ShowBalloonTip(10000, L.T("hog_title", a.Name), body, ToolTipIcon.Warning);
+                _updates.Notify(L.T("hog_title", a.Name), body, ToolTipIcon.Warning);
                 break;   // one balloon at a time
             }
         }
@@ -403,17 +404,8 @@ namespace SuperBattery.Tray
             _menu.Items.Add(language);
 
             _menu.Items.Add(new ToolStripSeparator());
-            if (_available != null && Updater.IsNewer(_available))
-            {
-                var r = _available;
-                var install = new ToolStripMenuItem(L.T("install_update", r.Version.ToString(3)), null, (s, e) => OfferUpdate(r));
-                install.Font = new Font(_menu.Font, FontStyle.Bold);
-                _menu.Items.Add(install);
-            }
-            var updates = new ToolStripMenuItem(L.T("updates"));
-            updates.DropDownItems.Add(new ToolStripMenuItem(L.T("check_now"), null, (s, e) => CheckForUpdatesNow()) { Enabled = !_checking });
-            updates.DropDownItems.Add(Check(L.T("check_auto"), Settings.AutoUpdateCheck, () => Settings.AutoUpdateCheck = !Settings.AutoUpdateCheck));
-            _menu.Items.Add(updates);
+            _updates.AddTo(_menu.Items);
+            AddCheck(L.T("check_auto"), Settings.AutoUpdateCheck, () => Settings.AutoUpdateCheck = !Settings.AutoUpdateCheck);
             _menu.Items.Add(new ToolStripMenuItem(L.T("website"), null, (s, e) => OpenUrl(AppInfo.RepoUrl)));
             if (AppInfo.IsRunningInstalled)
                 _menu.Items.Add(new ToolStripMenuItem(L.T("uninstall"), null, (s, e) => StartUninstall()));
@@ -459,73 +451,20 @@ namespace SuperBattery.Tray
         }
 
         // ------------------------------------------------------------------ updates
-        private void AutoUpdateCheck()
+        private async void AutoUpdateCheck()
         {
-            if (!Settings.AutoUpdateCheck || _checking) return;
+            if (!Settings.AutoUpdateCheck) return;
             var lastCheck = Settings.LastUpdateCheck;
             if (lastCheck.HasValue && (DateTime.UtcNow - lastCheck.Value.ToUniversalTime()).TotalHours < 23) return;
-            FetchLatest((r, error) =>
-            {
-                if (error != null) return;
-                Settings.LastUpdateCheck = DateTime.UtcNow;
-                if (r != null && Updater.IsNewer(r) && Settings.NotifiedVersion != r.Version.ToString(3))
-                {
-                    Settings.NotifiedVersion = r.Version.ToString(3);
-                    _icon.ShowBalloonTip(10000, L.T("update_available_title", r.Version.ToString(3)), L.T("update_notification"), ToolTipIcon.Info);
-                }
-            });
+            // An update that is waiting is looked up again at the next start, so that it comes back to the menu.
+            if (await _updates.Search(false) && _updates.Available == null) Settings.LastUpdateCheck = DateTime.UtcNow;
         }
 
-        private void CheckForUpdatesNow()
+        private static AppUpdate FindUpdate()
         {
-            FetchLatest((r, error) =>
-            {
-                if (error != null)
-                {
-                    MessageBox.Show(L.T("update_check_failed", error.Message), AppInfo.Name, MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                    return;
-                }
-                Settings.LastUpdateCheck = DateTime.UtcNow;
-                if (!Updater.IsNewer(r))
-                    MessageBox.Show(L.T("update_none", AppInfo.VersionText), AppInfo.Name, MessageBoxButtons.OK, MessageBoxIcon.Information);
-                else
-                    OfferUpdate(r);
-            });
-        }
-
-        /// <summary>Asks GitHub for the latest release in the background; calls back on the UI thread.</summary>
-        private void FetchLatest(Action<Updater.ReleaseInfo, Exception> done)
-        {
-            if (_checking) return;
-            _checking = true;
-            Task.Run(() =>
-            {
-                Updater.ReleaseInfo r = null;
-                Exception error = null;
-                try { r = Updater.GetLatest(); }
-                catch (Exception ex) { Log.Error("Update check", ex); error = ex; }
-                _ui.Post(_ =>
-                {
-                    _checking = false;
-                    if (r != null) _available = Updater.IsNewer(r) ? r : null;
-                    done(r, error);
-                }, null);
-            });
-        }
-
-        private void OfferUpdate(Updater.ReleaseInfo r)
-        {
-            var text = L.T("update_available_text", r.Version.ToString(3), AppInfo.VersionText);
-            if (MessageBox.Show(text, L.T("update_available_title", r.Version.ToString(3)), MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
-            Task.Run(() =>
-            {
-                try { Updater.DownloadAndInstall(r); }   // the new version's installer then asks us to exit
-                catch (Exception ex)
-                {
-                    Log.Error("Update", ex);
-                    _ui.Post(_ => MessageBox.Show(L.T("update_failed", ex.Message), AppInfo.Name, MessageBoxButtons.OK, MessageBoxIcon.Error), null);
-                }
-            });
+            var r = Updater.GetLatest();
+            // The new version's installer then asks us to exit.
+            return Updater.IsNewer(r) ? new AppUpdate(r.Version, () => Updater.DownloadAndInstall(r)) : null;
         }
 
         // ------------------------------------------------------------------ exit
@@ -555,6 +494,7 @@ namespace SuperBattery.Tray
                 _icon.Dispose();
                 _currentIcon?.Dispose();
                 _menu.Dispose();
+                _updates.Dispose();
             }
             base.Dispose(disposing);
         }
