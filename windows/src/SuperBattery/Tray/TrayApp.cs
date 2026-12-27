@@ -58,7 +58,7 @@ namespace SuperBattery.Tray
             _icon = new NotifyIcon { ContextMenuStrip = _menu, Visible = false };
             _icon.MouseUp += (s, e) => { if (e.Button == MouseButtons.Left) ShowMenu(); };
             _updates = new UpdateMenu(_icon, AppInfo.Name, AppInfo.Version, FindUpdate, () => L.Lang == "fr") { LogError = Log.Error };
-            _menu.Opening += (s, e) => { _menuOpen = false; BuildMenu(); _menuOpen = true; };
+            _menu.Opening += (s, e) => { _menuOpen = false; BuildMenu(); _menuOpen = true; e.Cancel = false; }; // WinForms cancels the first opening, because the menu was still empty
             _menu.Closed += (s, e) => _menuOpen = false;
 
             // React immediately when the charger is plugged in or out, menu open or not.

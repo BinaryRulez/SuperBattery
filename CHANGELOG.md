@@ -6,6 +6,7 @@
 - Too late to click? *Install update x.y.z* stays in the right-click menu, next to *Check for updates*.
 - If the update has been withdrawn in the meantime, a message says so and the menu entry goes away.
 - *Check for updates* and the automatic check are now directly in the menu.
+- Windows: fixed the very first right-click after a start, which did not open the menu.
 - Mac: the same, with a click on the notification or *Install update x.y.z* in the menu.
 
 ## [2.0.1] - 2026-12-07
