@@ -9,10 +9,12 @@ let hogThreshold = 60.0
 private let batteryChanged = Notification.Name("SuperBatteryBatteryChanged")
 
 /// Menu bar item, timers and battery-life computation. The menu itself is in Menu.swift.
-final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUserNotificationCenterDelegate {
     let settings = Settings()
     let hunter = EnergyHunter()
     let updater = Updater()
+    var installingUpdate = false
+    private var announcedVersion: String?
 
     /// Set by main.swift when the app was just installed (shows a notification).
     var justInstalled = false
@@ -92,16 +94,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func askNotificationPermission() {
         guard canNotify else { return }
+        UNUserNotificationCenter.current().delegate = self
         UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
     }
 
-    func notify(title: String, body: String) {
+    func notify(title: String, body: String, id: String = UUID().uuidString) {
         guard canNotify else { return }
         let c = UNMutableNotificationContent()
         c.title = title
         c.body = body
         c.sound = .default
-        UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: UUID().uuidString, content: c, trigger: nil))
+        UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: id, content: c, trigger: nil))
+    }
+
+    private static let updateNotification = "update"
+
+    /// A click on "SuperBattery x.y.z is available" installs it.
+    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
+                                withCompletionHandler completionHandler: @escaping () -> Void) {
+        let clicked = response.actionIdentifier == UNNotificationDefaultActionIdentifier
+            && response.notification.request.identifier == AppDelegate.updateNotification
+        DispatchQueue.main.async { [weak self] in
+            if clicked { self?.installAvailableUpdate() }
+            completionHandler()
+        }
     }
 
     // MARK: - Battery life
@@ -217,11 +233,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if let lastCheck = settings.lastUpdateCheck, Date().timeIntervalSince(lastCheck) < 23 * 3600 { return }
         updater.check { [weak self] result in
             guard let self = self, case .success(let release) = result else { return }
-            self.settings.lastUpdateCheck = Date()
-            if let r = release, self.settings.notifiedVersion != r.version.description {
-                self.settings.notifiedVersion = r.version.description
-                self.notify(title: self.s.updateAvailableTitle(r.version.description), body: self.s.updateNotificationBody)
+            guard let version = release?.version.description else {
+                self.settings.lastUpdateCheck = Date()
+                return
             }
+            // An update that is waiting is looked up again at the next start, so that it comes back to the menu.
+            guard self.announcedVersion != version else { return }
+            self.announcedVersion = version
+            self.notify(title: self.s.updateAvailableTitle(version), body: self.s.updateNotificationBody, id: AppDelegate.updateNotification)
         }
     }
 }

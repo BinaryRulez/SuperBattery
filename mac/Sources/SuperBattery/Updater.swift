@@ -15,12 +15,15 @@ final class Updater {
         case badResponse(String)
         case checksumMismatch
         case badArchive
+        /// The release or its file is gone.
+        case withdrawn
 
         var errorDescription: String? {
             switch self {
             case .badResponse(let s): return s
             case .checksumMismatch: return "The downloaded file is damaged (SHA-256 mismatch)."
             case .badArchive: return "The downloaded archive does not contain SuperBattery.app."
+            case .withdrawn: return "The update no longer exists."
             }
         }
     }
@@ -87,6 +90,9 @@ final class Updater {
         guard let zip = asset(assetName) else { return nil }   // release without the app
         return Release(version: version, zipURL: zip, checksumsURL: asset(checksumsName))
     }
+
+    /// The offered release turned out to be gone: the menu stops offering it.
+    func forgetAvailable() { available = nil }
 
     // MARK: - Install
 
@@ -159,6 +165,8 @@ final class Updater {
                 out = .failure(error)
             } else if status == 200, let data = data {
                 out = .success(data)
+            } else if status == 404 {
+                out = .failure(UpdateError.withdrawn)
             } else {
                 out = .failure(UpdateError.badResponse("Download failed (HTTP \(status))."))
             }

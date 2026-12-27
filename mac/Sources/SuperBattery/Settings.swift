@@ -24,7 +24,6 @@ final class Settings {
         static let autoUpdateCheck = "autoUpdateCheck"
         static let language = "language"
         static let lastUpdateCheck = "lastUpdateCheck"
-        static let notifiedVersion = "notifiedVersion"
         static let legacyImported = "legacyImported"
     }
 
@@ -64,11 +63,6 @@ final class Settings {
     var lastUpdateCheck: Date? {
         get { d.object(forKey: Key.lastUpdateCheck) as? Date }
         set { d.set(newValue, forKey: Key.lastUpdateCheck) }
-    }
-    /// Last version for which an "update available" notification was shown.
-    var notifiedVersion: String? {
-        get { d.string(forKey: Key.notifiedVersion) }
-        set { d.set(newValue, forKey: Key.notifiedVersion) }
     }
 
     /// Imports, once, the settings of the former versions of the app ("BatteryTime", then

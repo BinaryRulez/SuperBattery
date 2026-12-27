@@ -150,12 +150,15 @@ extension AppDelegate {
 
         menu.addItem(.separator())
         if let release = updater.available {
-            menu.addItem(actionItem(s.installUpdate(release.version.description), #selector(installAvailableUpdate)))
+            let install = actionItem(s.installUpdate(release.version.description), #selector(installAvailableUpdate))
+            install.attributedTitle = NSAttributedString(string: install.title, attributes: [.font: NSFont.boldSystemFont(ofSize: NSFont.systemFontSize)])
+            if installingUpdate { install.action = nil }
+            menu.addItem(install)
         }
-        let updatesMenu = NSMenu()
-        updatesMenu.addItem(actionItem(s.checkNow, #selector(checkForUpdatesNow)))
-        updatesMenu.addItem(actionItem(s.checkAutomatically, #selector(toggleAutoUpdate), on: settings.autoUpdateCheck))
-        addSubmenu(s.updates, updatesMenu)
+        let check = actionItem(s.checkNow, #selector(checkForUpdatesNow))
+        if installingUpdate { check.action = nil }   // greyed out
+        menu.addItem(check)
+        addToggle(s.checkAutomatically, on: settings.autoUpdateCheck, #selector(toggleAutoUpdate))
         if AppInfo.isBundled {
             menu.addItem(actionItem(s.uninstall, #selector(uninstallApp)))
         }
@@ -238,40 +241,66 @@ extension AppDelegate {
     @objc func toggleAutoUpdate() { settings.autoUpdateCheck.toggle() }
 
     @objc func checkForUpdatesNow() {
+        let before = updater.available
         updater.check { [weak self] result in
             guard let self = self else { return }
             let s = self.s
             switch result {
             case .success(let release?):
-                self.settings.lastUpdateCheck = Date()
                 self.offerUpdate(release)
             case .success(nil):
                 self.settings.lastUpdateCheck = Date()
-                self.alert(s.upToDate(AppInfo.version), "", buttons: [s.ok])
+                if let before = before { self.updateWithdrawn(before) } else { self.alert(s.upToDate(AppInfo.version), "", buttons: [s.ok]) }
             case .failure(let error):
                 self.alert(s.updateCheckFailed, error.localizedDescription, buttons: [s.ok])
             }
         }
     }
 
-    @objc func installAvailableUpdate() {
-        if let release = updater.available { offerUpdate(release) }
-    }
-
+    /// "Later" leaves "Install update" in the menu.
     func offerUpdate(_ release: Updater.Release) {
         let s = self.s
         let answer = alert(s.updateAvailableTitle(release.version.description),
                            s.updateAvailableBody(current: AppInfo.version),
                            buttons: [s.install, s.later])
-        guard answer == .alertFirstButtonReturn else { return }
-        updater.install(release) { [weak self] error in
+        if answer == .alertFirstButtonReturn { installAvailableUpdate() }
+    }
+
+    /// From the menu, or a click on the notification.
+    @objc func installAvailableUpdate() {
+        guard let offered = updater.available, !installingUpdate else { return }
+        installingUpdate = true
+        // Looked up again: it may have been withdrawn, or replaced by a newer one.
+        updater.check { [weak self] result in
             guard let self = self else { return }
-            if let error = error {
+            switch result {
+            case .success(let release?):
+                self.updater.install(release) { [weak self] error in
+                    guard let self = self else { return }
+                    guard let error = error else {
+                        NSApp.terminate(nil)   // the new version starts once this one has quit
+                        return
+                    }
+                    self.installingUpdate = false
+                    if case Updater.UpdateError.withdrawn = error {
+                        self.updateWithdrawn(offered)
+                    } else {
+                        self.alert(self.s.updateFailed, error.localizedDescription, buttons: [self.s.ok])
+                    }
+                }
+            case .success(nil):
+                self.installingUpdate = false
+                self.updateWithdrawn(offered)
+            case .failure(let error):
+                self.installingUpdate = false
                 self.alert(self.s.updateFailed, error.localizedDescription, buttons: [self.s.ok])
-            } else {
-                NSApp.terminate(nil)   // the new version starts once this one has quit
             }
         }
+    }
+
+    private func updateWithdrawn(_ release: Updater.Release) {
+        updater.forgetAvailable()
+        alert(s.updateWithdrawn(release.version.description), "", buttons: [s.ok])
     }
 
     @objc func uninstallApp() {
